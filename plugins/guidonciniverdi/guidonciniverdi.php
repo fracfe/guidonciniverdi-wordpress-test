@@ -321,8 +321,106 @@ function guidoncini_register_meta()
 	register_meta('user', 'rinnovo', $args);
 	register_meta('post', 'rinnovo', $args);
 	register_meta('navigazione', 'rinnovo', $args);
+
+	$provisioning_args = array(
+		'type' => 'integer',
+		'description' => 'Identificativo stabile dell\'iscrizione nel Gestionale.',
+		'single' => true,
+		'show_in_rest' => true,
+		'auth_callback' => 'guidoncini_can_manage_provisioning'
+	);
+	register_meta('user', 'gv_iscrizione_id', $provisioning_args);
+	register_post_meta('post', 'gv_iscrizione_id', $provisioning_args);
 }
 add_action('rest_api_init', 'guidoncini_register_meta');
+
+/*
+ * Riconciliazione del provisioning Gestionale/WordPress.
+ * Il meta stabile e l'endpoint sono riservati all'utenza tecnica che dispone
+ * delle capability necessarie a creare utenti e a gestire post altrui.
+ */
+function guidoncini_can_manage_provisioning()
+{
+	return current_user_can('create_users') && current_user_can('edit_others_posts');
+}
+
+function guidoncini_provisioning_lookup($request)
+{
+	$iscrizione_id = (int) $request['iscrizione_id'];
+	$meta_query = array(
+		array(
+			'key' => 'gv_iscrizione_id',
+			'value' => $iscrizione_id,
+			'compare' => '=',
+			'type' => 'NUMERIC'
+		)
+	);
+
+	$users = get_users(array(
+		'number' => 2,
+		'fields' => array('ID', 'user_login'),
+		'meta_query' => $meta_query
+	));
+	if (count($users) > 1) {
+		return new WP_Error(
+			'guidonciniverdi_provisioning_user_conflict',
+			'Più utenti WordPress corrispondono alla stessa iscrizione.',
+			array('status' => 409, 'resource' => 'user')
+		);
+	}
+
+	$post_ids = get_posts(array(
+		'post_type' => 'post',
+		'post_status' => 'any',
+		'posts_per_page' => 2,
+		'fields' => 'ids',
+		'meta_query' => $meta_query
+	));
+	if (count($post_ids) > 1) {
+		return new WP_Error(
+			'guidonciniverdi_provisioning_post_conflict',
+			'Più pagine WordPress corrispondono alla stessa iscrizione.',
+			array('status' => 409, 'resource' => 'post')
+		);
+	}
+
+	$user = null;
+	if (count($users) === 1) {
+		$user = array(
+			'id' => (int) $users[0]->ID,
+			'username' => $users[0]->user_login
+		);
+	}
+
+	$post = null;
+	if (count($post_ids) === 1) {
+		$post_id = (int) $post_ids[0];
+		$post = array(
+			'id' => $post_id,
+			'author' => (int) get_post_field('post_author', $post_id),
+			'link' => get_permalink($post_id)
+		);
+	}
+
+	return rest_ensure_response(array('user' => $user, 'post' => $post));
+}
+
+function guidoncini_register_provisioning_endpoint()
+{
+	register_rest_route('guidonciniverdi/v1', '/provisioning/(?P<iscrizione_id>\d+)', array(
+		'methods' => WP_REST_Server::READABLE,
+		'callback' => 'guidoncini_provisioning_lookup',
+		'permission_callback' => 'guidoncini_can_manage_provisioning',
+		'args' => array(
+			'iscrizione_id' => array(
+				'required' => true,
+				'type' => 'integer',
+				'minimum' => 1
+			)
+		)
+	));
+}
+add_action('rest_api_init', 'guidoncini_register_provisioning_endpoint');
 
 // Mostra in user-edit.php i campi addizionali
 function guidoncini_show_extra_profile_fields($user)

@@ -541,4 +541,24 @@ function guidoncini_query_block_filter_specialita($query)
 
 add_filter('query_loop_block_query_vars', 'guidoncini_query_block_filter_specialita');
 
+// Mostra nella home i contenuti delle squadriglie aggiornati più recentemente
+function guidoncini_query_block_ultimi_aggiornamenti($query)
+{
+	if (isset($query['s']) && $query['s'] === ':guidoncini-ultimi-aggiornamenti') {
+		$query['s'] = '';
+
+		$query['post_type'] = ['post', 'navigazione'];
+		$query['orderby'] = 'modified';
+		$query['order'] = 'DESC';
+		$query['posts_per_page'] = 6;
+	}
+
+	return $query;
+}
+
+add_filter(
+	'query_loop_block_query_vars',
+	'guidoncini_query_block_ultimi_aggiornamenti'
+);
+
 ?>

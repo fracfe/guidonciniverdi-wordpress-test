@@ -7,6 +7,12 @@
 if (! defined('ABSPATH'))
 	exit('Restricted access');
 
+require_once plugin_dir_path(__FILE__) . 'includes/feed-activity.php';
+require_once plugin_dir_path(__FILE__) . 'includes/feed-activity-post-type.php';
+require_once plugin_dir_path(__FILE__) . 'includes/feed-daily-sessions.php';
+require_once plugin_dir_path(__FILE__) . 'includes/home-activity-feed.php';
+register_deactivation_hook(__FILE__, 'guidoncini_home_activity_feed_unschedule_events');
+
 /*
  * Custom post type navigazione
  */
@@ -75,6 +81,9 @@ add_filter('request', 'guidoncini_show_current_sq_attachments_list');
 function guidoncini_show_current_sq_posts($query)
 {
 	global $pagenow, $user_ID;
+	if ($query->get('guidoncini_public_feed')) {
+		return $query;
+	}
 	/* if ( ('edit.php' != $pagenow && 'upload.php' != $pagenow) || !$query->is_admin )
        return $query; */
 	if (! current_user_can('edit_others_posts')) {
@@ -540,25 +549,5 @@ function guidoncini_query_block_filter_specialita($query)
 }
 
 add_filter('query_loop_block_query_vars', 'guidoncini_query_block_filter_specialita');
-
-// Mostra nella home i contenuti delle squadriglie aggiornati più recentemente
-function guidoncini_query_block_ultimi_aggiornamenti($query)
-{
-	if (isset($query['s']) && $query['s'] === ':guidoncini-ultimi-aggiornamenti') {
-		$query['s'] = '';
-
-		$query['post_type'] = ['post', 'navigazione'];
-		$query['orderby'] = 'modified';
-		$query['order'] = 'DESC';
-		$query['posts_per_page'] = 6;
-	}
-
-	return $query;
-}
-
-add_filter(
-	'query_loop_block_query_vars',
-	'guidoncini_query_block_ultimi_aggiornamenti'
-);
 
 ?>

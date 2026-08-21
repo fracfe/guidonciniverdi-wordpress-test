@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "guidonciniverdi-blocks/activity-feed",
+  "version": "0.1.0",
+  "title": "Avventure in corso",
+  "category": "widgets",
+  "icon": "megaphone",
+  "description": "Mostra la selezione editoriale giornaliera delle avventure delle squadriglie.",
+  "keywords": [
+    "squadriglie",
+    "attività",
+    "homepage"
+  ],
+  "example": {},
+  "supports": {
+    "align": [
+      "wide",
+      "full"
+    ],
+    "html": false
+  },
+  "textdomain": "guidonciniverdi-blocks",
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "render": "file:./render.php"
+}

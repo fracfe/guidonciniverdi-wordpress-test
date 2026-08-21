@@ -19,5 +19,6 @@ function guidonciniverdi_blocks_guidonciniverdi_blocks_block_init() {
 	register_block_type( __DIR__ . '/build/gruppo' );
 	register_block_type( __DIR__ . '/build/zona' );
 	register_block_type( __DIR__ . '/build/specialita' );
+	register_block_type( __DIR__ . '/build/activity-feed' );
 }
 add_action( 'init', 'guidonciniverdi_blocks_guidonciniverdi_blocks_block_init' );

@@ -1,0 +1,54 @@
+name: gv-wordpress-tests
+
+services:
+  wp-tests-db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress_test
+      MARIADB_USER: wp_test
+      MARIADB_PASSWORD: wp_test
+      MARIADB_ROOT_PASSWORD: wp_test_root
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping --host=127.0.0.1 --user=root --password=$$MARIADB_ROOT_PASSWORD --silent"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    tmpfs:
+      - /var/lib/mysql
+    networks:
+      - wp-tests-network
+
+  wp-tests:
+    build:
+      context: .
+      dockerfile: docker/wp-tests/Dockerfile
+    depends_on:
+      wp-tests-db:
+        condition: service_healthy
+    environment:
+      WP_VERSION: 7.0.4
+      WP_CORE_DIR: /tmp/wp-tests/wordpress
+      WP_TESTS_DIR: /tmp/wp-tests/wordpress-tests-lib
+      WP_TESTS_DB_NAME: wordpress_test
+      WP_TESTS_DB_USER: wp_test
+      WP_TESTS_DB_PASSWORD: wp_test
+      WP_TESTS_DB_HOST: wp-tests-db
+    entrypoint: ["/app/tests/bin/container-test.sh"]
+    working_dir: /app
+    volumes:
+      - .:/app
+      - wp-tests-vendor:/app/vendor
+      - wp-tests-cache:/tmp/wp-tests
+      - composer-cache:/tmp/composer-cache
+    networks:
+      - wp-tests-network
+
+networks:
+  wp-tests-network:
+    driver: bridge
+
+volumes:
+  wp-tests-vendor:
+  wp-tests-cache:
+  composer-cache:

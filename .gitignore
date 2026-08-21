@@ -3,3 +3,11 @@ plugins/*
 !plugins/guidonciniverdi-blocks
 themes/*
 !themes/guidonciniverdi
+
+# Dedicated WordPress PHPUnit environment
+/vendor/
+/.phpunit.cache/
+/.phpunit.result.cache
+/tests/.cache/
+/tests/tmp/
+/.env.test.local
